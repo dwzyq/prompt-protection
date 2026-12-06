@@ -37,20 +37,27 @@ function sameShape(before, after) {
 
 export class UnrepresentableMask extends Error {}
 
+// Native structured fields can normalize text on write. Re-read the canonical
+// representation after a mask, and reuse it across rules until the next write.
+function cachedField(role, read, write) {
+  let text;
+  return {
+    role,
+    read() { return text ??= read(); },
+    write(value) { write(value); text = undefined; }
+  };
+}
+
 function toolValue(fields, parent, key, role) {
   if (!object(parent)) return;
   if (typeof parent[key] === 'string') return textField(fields, parent, key, role);
   if (!object(parent[key]) && !Array.isArray(parent[key])) return;
-  fields.push({
-    role,
-    read: () => JSON.stringify(parent[key]),
-    write(value) {
-      let parsed;
-      try { parsed = JSON.parse(value); } catch { throw new UnrepresentableMask(); }
-      if (!sameShape(parent[key], parsed)) throw new UnrepresentableMask();
-      parent[key] = parsed;
-    }
-  });
+  fields.push(cachedField(role, () => JSON.stringify(parent[key]), value => {
+    let parsed;
+    try { parsed = JSON.parse(value); } catch { throw new UnrepresentableMask(); }
+    if (!sameShape(parent[key], parsed)) throw new UnrepresentableMask();
+    parent[key] = parsed;
+  }));
 }
 
 function chatFields(fields, body) {
@@ -104,22 +111,18 @@ function geminiSystem(fields, system) {
   if (parts.length === 1) return textField(fields, parts[0], 'text', 'system');
   // Gemini's unified system message joins parts with newlines. Keep the parts
   // when possible and merge plain text parts if a match spans their boundary.
-  fields.push({
-    role: 'system',
-    read: () => visible().map(p => p.text).join('\n'),
-    write(value) {
-      const current = visible();
-      const lines = value.split('\n');
-      if (lines.length === current.length && lines.every(line => line.length)) {
-        current.forEach((part, i) => { part.text = lines[i]; });
-        return;
-      }
-      const removed = new Set(current.slice(1));
-      for (const part of removed) if (Object.keys(part).some(key => key !== 'text')) throw new UnrepresentableMask();
-      current[0].text = value;
-      system.parts = system.parts.filter(part => !removed.has(part));
+  fields.push(cachedField('system', () => visible().map(p => p.text).join('\n'), value => {
+    const current = visible();
+    const lines = value.split('\n');
+    if (lines.length === current.length && lines.every(line => line.length)) {
+      current.forEach((part, i) => { part.text = lines[i]; });
+      return;
     }
-  });
+    const removed = new Set(current.slice(1));
+    for (const part of removed) if (Object.keys(part).some(key => key !== 'text')) throw new UnrepresentableMask();
+    current[0].text = value;
+    system.parts = system.parts.filter(part => !removed.has(part));
+  }));
 }
 
 function geminiFields(fields, body) {

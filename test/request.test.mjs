@@ -59,6 +59,16 @@ test('Gemini handles a cross-part system match and preserves tool JSON types', (
   assert.deepEqual(out.contents[0].parts[0].functionResponse.response, { x: ['[MASKED]', 3, false] });
 });
 
+test('later rules read the canonical JSON text of a masked tool value', () => {
+  const response = { token: 'private' };
+  const body = { contents: [{ parts: [{ functionResponse: { name: 'fn', response } }] }] };
+  const out = request('gemini', body, [
+    rule(1, 'private', 'mask', ['tool'], '\\u006dasked'),
+    rule(2, '"masked"', 'mask', ['tool'], '"redacted"')
+  ]);
+  assert.deepEqual(out.contents[0].parts[0].functionResponse.response, { token: 'redacted' });
+});
+
 test('a mask that would remove a native JSON key rejects the request', () => {
   const msg = { role: 'assistant', content: [{ type: 'tool_use', input: { private: 'value' } }] };
   assert.equal(request('anthropic', { messages: [msg] }, [rule(1, 'private', 'mask', [])]).status, 400);

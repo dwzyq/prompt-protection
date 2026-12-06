@@ -1,7 +1,6 @@
 (() => {
   'use strict';
 
-  const SVG_NS = 'http://www.w3.org/2000/svg';
   const el = id => document.getElementById(id);
   const editor = el('editor');
   const confirmDialog = el('confirm');
@@ -10,11 +9,11 @@
   const selected = new Map();
 
   let core, bridge;
-  let rules = [], pageRows = [], page = 1, pageSize = 20;
+  let rules = [], filteredRules = [], pageRows = [], page = 1, pageSize = 20;
   let sortField = 'createdAt', sortDesc = true;
   let ready = false, busy = false, loaded = false;
   let editBase = null, editConflict = false;
-  let confirmTargets = [], pendingStatus = null;
+  let pendingAction = null;
   let menuRule = null, menuAnchor = null;
   let toastTimer = null;
   let nextWriteAt = 0;
@@ -24,32 +23,6 @@
     if (text !== undefined) item.textContent = text;
     if (className) item.className = className;
     return item;
-  }
-
-  function svgIcon(paths) {
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'ico');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    for (const def of paths) {
-      const shape = document.createElementNS(SVG_NS, def.tag);
-      for (const [k, v] of Object.entries(def.attrs)) shape.setAttribute(k, v);
-      svg.append(shape);
-    }
-    return svg;
-  }
-
-  function dotsIcon() {
-    return svgIcon([
-      { tag: 'circle', attrs: { cx: '12', cy: '5', r: '1.2', fill: 'currentColor' } },
-      { tag: 'circle', attrs: { cx: '12', cy: '12', r: '1.2', fill: 'currentColor' } },
-      { tag: 'circle', attrs: { cx: '12', cy: '19', r: '1.2', fill: 'currentColor' } },
-    ]);
   }
 
   function message(id, text, error = false) {
@@ -70,9 +43,8 @@
   }
 
   function report(text, tone = 'info') {
-    const mode = tone === true ? 'error' : tone === false ? 'info' : tone;
-    const isError = mode === 'error';
-    showToast(text, mode);
+    const isError = tone === 'error';
+    showToast(text, tone);
     if (editor.open) message('editor-message', text, isError);
     if (confirmDialog.open) message('confirm-message', text, isError);
   }
@@ -127,19 +99,19 @@
   }
 
   function adopt(latest) {
-    rules = structuredClone(latest);
+    rules = latest; // 规则快照只读；编辑和批量操作均创建新对象。
     loaded = ready = true;
     const byId = new Map(rules.map(rule => [rule.id, rule]));
     for (const [id, old] of selected) if (!same(old, byId.get(id))) selected.delete(id);
     if (editBase && editor.open) editConflict = !same(editBase, byId.get(editBase.id));
+    return byId;
   }
 
   async function readLatest() {
     try {
       const options = await bridge.options.get();
       const latest = checkedRules(options);
-      adopt(latest);
-      return { options, latest };
+      return { options, latest, byId: adopt(latest) };
     } catch (error) {
       ready = false;
       throw new Error(`读取配置失败，已暂停写入。${reason(error)}`);
@@ -161,8 +133,8 @@
     menuAnchor = anchor;
     rowMenu.hidden = false;
     const rect = anchor.getBoundingClientRect();
-    const menuWidth = 156;
-    const menuHeight = rowMenu.offsetHeight || 88;
+    const menuWidth = rowMenu.offsetWidth;
+    const menuHeight = rowMenu.offsetHeight;
     const left = Math.max(8, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 8));
     const spaceBelow = window.innerHeight - rect.bottom;
     const top = spaceBelow < menuHeight + 12
@@ -178,6 +150,9 @@
     checkbox.checked = count > 0 && count === pageRows.length;
     checkbox.indeterminate = count > 0 && count < pageRows.length;
     checkbox.disabled = busy || !ready || !pageRows.length;
+    el('pagination-info').textContent = loaded
+      ? `已选 ${selected.size} 行，当前显示 ${pageRows.length} 条（共 ${filteredRules.length} 条）`
+      : '';
     el('bulk').hidden = !selected.size;
     el('selected-count').textContent = String(selected.size);
     for (const id of ['bulk-enable', 'bulk-disable', 'bulk-delete', 'bulk-clear']) {
@@ -197,14 +172,12 @@
     const checkbox = node('input', undefined, 'checkbox');
     checkbox.type = 'checkbox';
     checkbox.checked = selected.has(rule.id);
-    checkbox.disabled = busy || !ready;
     checkbox.setAttribute('aria-label', `选择规则「${rule.name}」`);
     checkbox.addEventListener('change', () => {
       if (checkbox.checked) selected.set(rule.id, rule);
       else selected.delete(rule.id);
       tr.dataset.selected = String(checkbox.checked);
       refreshSelection();
-      updatePaginationInfo(lastFilteredTotal);
     });
     tdSelect.append(checkbox);
 
@@ -241,9 +214,8 @@
     sw.setAttribute('role', 'switch');
     sw.setAttribute('aria-checked', String(enabled));
     sw.setAttribute('aria-label', `${enabled ? '禁用' : '启用'}规则「${rule.name}」`);
-    sw.disabled = busy || !ready;
     sw.append(node('span', undefined, 'switch-thumb'));
-    sw.addEventListener('click', () => changeStatus([rule], enabled ? 'disabled' : 'enabled'));
+    sw.addEventListener('click', () => confirmAction([rule], enabled ? 'disabled' : 'enabled'));
     tdStatus.append(sw);
 
     // 7. 创建时间
@@ -257,8 +229,7 @@
     const menuBtn = node('button', undefined, 'btn btn-ghost btn-icon');
     menuBtn.type = 'button';
     menuBtn.setAttribute('aria-label', `打开规则「${rule.name}」的操作菜单`);
-    menuBtn.disabled = busy || !ready;
-    menuBtn.append(dotsIcon());
+    menuBtn.append(el('row-menu-icon').content.cloneNode(true));
     menuBtn.addEventListener('click', event => {
       event.stopPropagation();
       openRowMenu(rule, menuBtn);
@@ -267,14 +238,6 @@
 
     tr.append(tdSelect, tdName, tdPattern, tdAction, tdScopes, tdStatus, tdCreated, tdActions);
     return tr;
-  }
-
-  let lastFilteredTotal = 0;
-
-  function updatePaginationInfo(totalCount) {
-    el('pagination-info').textContent = loaded
-      ? `已选 ${selected.size} 行，当前显示 ${pageRows.length} 条（共 ${totalCount} 条）`
-      : '';
   }
 
   function compareRules(a, b) {
@@ -302,36 +265,37 @@
   }
 
   function render() {
-    closeRowMenu();
     const query = el('search').value.trim().toLocaleLowerCase();
-    const filtered = rules
+    filteredRules = rules
       .filter(rule => visible(rule) && (!query || rule.name.toLocaleLowerCase().includes(query)))
       .sort(compareRules);
 
-    lastFilteredTotal = filtered.length;
-    const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    updateSortHeaders();
+    renderPage();
+  }
+
+  function renderPage() {
+    const pages = Math.max(1, Math.ceil(filteredRules.length / pageSize));
     page = Math.min(Math.max(1, page), pages);
-    pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
+    pageRows = filteredRules.slice((page - 1) * pageSize, page * pageSize);
 
     const tbody = el('rules');
-    if (!loaded) {
-      const tr = node('tr');
-      const td = node('td', '加载中...', 'empty-cell');
-      td.colSpan = 8;
-      tr.append(td);
-      tbody.replaceChildren(tr);
-    } else if (!pageRows.length) {
-      const tr = node('tr');
-      const td = node('td', '暂无数据', 'empty-cell');
-      td.colSpan = 8;
-      tr.append(td);
-      tbody.replaceChildren(tr);
-    } else {
+    if (pageRows.length) {
       tbody.replaceChildren(...pageRows.map(ruleRow));
+    } else {
+      const tr = node('tr');
+      const td = node('td', loaded ? '暂无数据' : '加载中...', 'empty-cell');
+      td.colSpan = tbody.closest('table').tHead.rows[0].cells.length;
+      tr.append(td);
+      tbody.replaceChildren(tr);
     }
+    syncControls();
+  }
 
-    updateSortHeaders();
-    updatePaginationInfo(filtered.length);
+  function syncControls() {
+    closeRowMenu();
+    const pages = Math.max(1, Math.ceil(filteredRules.length / pageSize));
+    for (const control of el('rules').querySelectorAll('input, button')) control.disabled = busy || !ready;
     const hasPrev = page > 1;
     const hasNext = page < pages;
     el('page-status').textContent = loaded ? `${hasPrev ? `第 ${page} 页` : '首页'} | ${hasNext ? `共 ${pages} 页` : '末页'}` : '';
@@ -345,18 +309,18 @@
     refreshSelection();
 
     el('fields').disabled = busy;
-    el('replacement').disabled = busy || el('action').value !== 'mask';
+    syncReplacementDisabled();
     el('save').disabled = busy || !ready || editConflict;
     el('editor-refresh').hidden = ready;
     el('editor-refresh').disabled = busy;
-    el('remove').disabled = busy || !ready || !confirmTargets.length;
+    el('remove').disabled = busy || !ready || !pendingAction;
     el('keep').disabled = el('cancel').disabled = el('editor-close').disabled = el('confirm-close').disabled = busy;
   }
 
   async function run(operation) {
     if (busy) return;
     busy = true;
-    render();
+    syncControls();
     try { await operation(); }
     catch (error) { report(reason(error), 'error'); }
     finally { busy = false; render(); }
@@ -401,11 +365,10 @@
     await run(async () => {
       const wait = nextWriteAt - performance.now();
       if (wait > 0) await new Promise(resolve => setTimeout(resolve, Math.ceil(wait)));
-      const { options, latest } = await readLatest();
-      const byId = new Map(latest.map(rule => [rule.id, rule]));
+      const { options, latest, byId } = await readLatest();
       const changed = originals.find(old => !same(old, byId.get(old.id)));
       if (changed) {
-        if (confirmDialog.open) confirmTargets = [];
+        if (confirmDialog.open) pendingAction = null;
         throw new Error(`规则「${changed.name}」已被其他窗口更改或删除，本次操作已取消。请查看最新列表后再操作。`);
       }
       const next = transform(latest);
@@ -426,72 +389,35 @@
     });
   }
 
-  function changeStatus(targets, status) {
+  function confirmAction(targets, kind) {
     if (!targets.length || busy || !ready) return;
-    pendingStatus = status;
-    confirmTargets = targets;
-    const isBulk = targets.length > 1;
-    if (isBulk) {
-      el('confirm-title').textContent = status === 'enabled' ? '启用所选规则' : '禁用所选规则';
-      el('confirm-text').textContent = status === 'enabled'
-        ? `确定启用 ${targets.length} 条已选规则吗？`
-        : `确定禁用 ${targets.length} 条已选规则吗？`;
-    } else {
-      el('confirm-title').textContent = '更新规则状态';
-      el('confirm-text').textContent = status === 'enabled'
-        ? `确定启用规则“${targets[0].name}”吗？`
-        : `确定禁用规则“${targets[0].name}”吗？`;
-    }
-    el('remove').textContent = status === 'enabled' ? '启用' : '禁用';
-    el('remove').className = 'btn btn-primary';
+    const deleting = kind === 'delete';
+    const verb = deleting ? '删除' : kind === 'enabled' ? '启用' : '禁用';
+    const bulk = targets.length > 1;
+    const subject = bulk ? `${targets.length} 条已选规则` : `规则“${targets[0].name}”`;
+    pendingAction = { targets, kind, verb };
+    el('confirm-title').textContent = bulk ? `${verb}所选规则` : deleting ? '删除提示保护规则' : '更新规则状态';
+    el('confirm-text').textContent = `确定${verb}${subject}吗？${deleting ? '此操作不可撤销。' : ''}`;
+    el('remove').textContent = verb;
+    el('remove').className = deleting ? 'btn btn-destructive' : 'btn btn-primary';
     message('confirm-message', '');
-    render();
+    syncControls();
     confirmDialog.showModal();
   }
 
-  function saveStatus(targets, status) {
+  function applyPendingAction() {
+    if (!pendingAction) return;
+    const { targets, kind, verb } = pendingAction;
     const ids = new Set(targets.map(rule => rule.id));
-    const isBulk = targets.length > 1;
     commit(targets, latest => {
-      if (targets.every(rule => rule.status === status)) return latest;
-      return latest.map(rule => ids.has(rule.id) ? { ...rule, status } : rule);
+      if (targets.every(rule => rule.status === kind)) return latest;
+      const patch = kind === 'delete' ? { deletedAt: new Date().toISOString() } : { status: kind };
+      return latest.map(rule => ids.has(rule.id) ? { ...rule, ...patch } : rule);
     }, () => {
       for (const id of ids) selected.delete(id);
       confirmDialog.close();
-      report(isBulk
-        ? (status === 'enabled' ? '已启用所选规则' : '已禁用所选规则')
-        : '规则状态已更新', 'ok');
-    });
-  }
-
-  function askDelete(targets) {
-    if (!targets.length || busy || !ready) return;
-    confirmTargets = targets;
-    pendingStatus = null;
-    const isBulk = targets.length > 1;
-    el('confirm-title').textContent = isBulk ? '删除所选规则' : '删除提示保护规则';
-    el('confirm-text').textContent = isBulk
-      ? `确定删除 ${targets.length} 条已选规则吗？此操作不可撤销。`
-      : `确定删除规则“${targets[0].name}”吗？此操作不可撤销。`;
-    el('remove').textContent = '删除';
-    el('remove').className = 'btn btn-destructive';
-    message('confirm-message', '');
-    render();
-    confirmDialog.showModal();
-  }
-
-  function removeRules() {
-    const targets = confirmTargets;
-    if (!targets.length) return;
-    const ids = new Set(targets.map(rule => rule.id));
-    const isBulk = targets.length > 1;
-    commit(targets, latest => {
-      const deletedAt = new Date().toISOString();
-      return latest.map(rule => ids.has(rule.id) ? { ...rule, deletedAt } : rule);
-    }, () => {
-      for (const id of ids) selected.delete(id);
-      confirmDialog.close();
-      report(isBulk ? '已删除所选规则' : '提示保护规则已删除', 'ok');
+      const notice = kind === 'delete' ? '提示保护规则已删除' : '规则状态已更新';
+      report(targets.length > 1 ? `已${verb}所选规则` : notice, 'ok');
     });
   }
 
@@ -541,8 +467,7 @@
       checkbox.checked = scopes.includes(checkbox.value);
     }
     message('editor-message', '');
-    render();
-    syncReplacementDisabled();
+    syncControls();
     editor.showModal();
     el('name').focus();
   }
@@ -597,25 +522,35 @@
     pageSize = Number(event.target.value) || 20;
     page = 1;
     selected.clear();
-    render();
+    renderPage();
   });
 
-  el('first').addEventListener('click', () => { page = 1; render(); });
-  el('prev').addEventListener('click', () => { page--; render(); });
-  el('next').addEventListener('click', () => { page++; render(); });
+  el('first').addEventListener('click', () => { page = 1; renderPage(); });
+  el('prev').addEventListener('click', () => { page--; renderPage(); });
+  el('next').addEventListener('click', () => { page++; renderPage(); });
+
+  function syncRowSelection() {
+    const rows = el('rules').rows;
+    pageRows.forEach((rule, i) => {
+      const checked = selected.has(rule.id);
+      rows[i].dataset.selected = String(checked);
+      rows[i].querySelector('input').checked = checked;
+    });
+    refreshSelection();
+  }
 
   el('check-page').addEventListener('change', event => {
     for (const rule of pageRows) {
       if (event.target.checked) selected.set(rule.id, rule);
       else selected.delete(rule.id);
     }
-    render();
+    syncRowSelection();
   });
 
-  el('bulk-clear').addEventListener('click', () => { selected.clear(); render(); });
-  el('bulk-enable').addEventListener('click', () => changeStatus([...selected.values()], 'enabled'));
-  el('bulk-disable').addEventListener('click', () => changeStatus([...selected.values()], 'disabled'));
-  el('bulk-delete').addEventListener('click', () => askDelete([...selected.values()]));
+  el('bulk-clear').addEventListener('click', () => { selected.clear(); syncRowSelection(); });
+  el('bulk-enable').addEventListener('click', () => confirmAction([...selected.values()], 'enabled'));
+  el('bulk-disable').addEventListener('click', () => confirmAction([...selected.values()], 'disabled'));
+  el('bulk-delete').addEventListener('click', () => confirmAction([...selected.values()], 'delete'));
 
   el('menu-edit').addEventListener('click', () => {
     const target = menuRule;
@@ -625,7 +560,7 @@
   el('menu-delete').addEventListener('click', () => {
     const target = menuRule;
     closeRowMenu();
-    if (target) askDelete([target]);
+    if (target) confirmAction([target], 'delete');
   });
 
   document.addEventListener('click', event => {
@@ -638,10 +573,7 @@
 
   el('keep').addEventListener('click', () => confirmDialog.close());
   el('confirm-close').addEventListener('click', () => { if (!busy) confirmDialog.close(); });
-  el('remove').addEventListener('click', () => {
-    if (pendingStatus) saveStatus(confirmTargets, pendingStatus);
-    else removeRules();
-  });
+  el('remove').addEventListener('click', applyPendingAction);
 
   el('cancel').addEventListener('click', () => editor.close());
   el('editor-close').addEventListener('click', () => { if (!busy) editor.close(); });
@@ -652,7 +584,8 @@
     dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   }
   editor.addEventListener('close', () => { editBase = null; editConflict = false; });
-  confirmDialog.addEventListener('close', () => { confirmTargets = []; pendingStatus = null; });
+  confirmDialog.addEventListener('close', () => { pendingAction = null; });
 
+  render();
   refresh(true);
 })();

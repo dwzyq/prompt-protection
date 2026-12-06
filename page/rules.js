@@ -20,18 +20,19 @@
       try { regex = new RegExp(rule.pattern, 'gu'); }
       catch (error) { throw new Error('正则表达式无效：' + error.message); }
     }
-    return { pattern: rule.pattern, regex, scopes, action: settings.action, replacement: settings.replacement ?? '' };
+    return { pattern: rule.pattern, regex, scopes: scopes.slice(), action: settings.action, replacement: settings.replacement ?? '' };
   }
 
   function validateRule(rule) { compileRule(rule); }
 
+  // null indicates a policy rejection. Every string, including '', is the resulting prompt.
   function applyText({ pattern, regex, action, replacement }, text) {
-    const hasMatch = regex ? regex.test(text) : text.includes(pattern);
-    if (regex) regex.lastIndex = 0;
-    if (!hasMatch) return { hasMatch, result: text };
-    if (action === 'reject') return { hasMatch, result: 'reject' };
-    const result = regex ? text.replace(regex, replacement) : text.split(pattern).join(replacement);
-    return { hasMatch, result };
+    if (action === 'reject') {
+      if (regex) regex.lastIndex = 0;
+      return (regex ? regex.test(text) : text.includes(pattern)) ? null : text;
+    }
+    if (regex) return text.replace(regex, replacement);
+    return text.replaceAll(pattern, () => replacement);
   }
 
   globalThis.PromptProtectionRules = Object.freeze({ SCOPES, compileRule, validateRule, applyText });
