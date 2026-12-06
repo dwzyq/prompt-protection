@@ -275,9 +275,7 @@ h1 { font-size: clamp(21px, 3vw, 28px); font-weight: 700; line-height: 1.2; }
 .toast {
   position: fixed;
   z-index: 60;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 16px 16px auto auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -286,9 +284,6 @@ h1 { font-size: clamp(21px, 3vw, 28px); font-weight: 700; line-height: 1.2; }
   border-radius: 12px;
   font-size: 13px;
   overflow-wrap: anywhere;
-}
-body:has(#bulk:not([hidden])) .toast {
-  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 66px);
 }
 .toast[data-tone="error"] { border-color: var(--danger); color: var(--danger); }
 .toast[data-tone="ok"] { border-color: var(--success); }
