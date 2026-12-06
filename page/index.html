@@ -12,7 +12,7 @@
     <header class="page-header">
       <div class="page-header-text">
         <h1>提示保护规则</h1>
-        <p class="page-desc">管理基于正则的提示保护规则，可对命中内容做脱敏或直接拒绝。</p>
+        <p class="page-desc">按文本或正则表达式匹配提示内容，对命中内容脱敏或拒绝请求。</p>
       </div>
       <div class="page-header-actions">
         <button id="refresh" class="btn btn-outline btn-icon" type="button" title="刷新配置" aria-label="刷新配置">
@@ -161,7 +161,7 @@
     <div class="dialog-header">
       <div class="dialog-header-text">
         <h2 id="editor-title">创建提示保护规则</h2>
-        <p id="editor-desc" class="dialog-desc">配置正则匹配规则，并选择命中后脱敏还是直接拒绝。</p>
+        <p id="editor-desc" class="dialog-desc">输入要匹配的内容，并选择命中后脱敏或拒绝请求。</p>
       </div>
       <button id="editor-close" class="dialog-close" type="button" aria-label="关闭">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -177,8 +177,11 @@
       </div>
 
       <div class="form-item">
-        <label class="form-label" for="pattern">正则表达式</label>
-        <textarea id="pattern" class="textarea mono" rows="4" spellcheck="false" autocapitalize="off"></textarea>
+        <div class="form-label-row">
+          <label class="form-label" for="pattern">匹配内容</label>
+          <label class="form-label" for="use-regex"><input id="use-regex" class="checkbox" type="checkbox"> 使用正则表达式</label>
+        </div>
+        <textarea id="pattern" class="textarea mono" rows="5" placeholder="可粘贴完整的多行文本" spellcheck="false" autocapitalize="off"></textarea>
       </div>
 
       <div class="form-grid-2">

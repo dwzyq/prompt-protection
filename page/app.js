@@ -216,7 +216,7 @@
 
     // 3. 匹配规则
     const tdPattern = node('td', undefined, 'col-pattern');
-    const patternEl = node('div', rule.pattern, 'cell-pattern');
+    const patternEl = node('div', rule.settings.useRegex ? `正则 · ${rule.pattern}` : rule.pattern, 'cell-pattern');
     patternEl.title = rule.pattern;
     tdPattern.append(patternEl);
 
@@ -500,6 +500,7 @@
     const settings = {
       ...editBase?.settings,
       action,
+      useRegex: el('use-regex').checked,
       scopes: Array.from(el('scopes').querySelectorAll('input:checked'), checkbox => checkbox.value),
     };
     if (action === 'mask') settings.replacement = el('replacement').value;
@@ -527,13 +528,14 @@
     el('editor-title').textContent = isEdit ? '编辑提示保护规则' : '创建提示保护规则';
     el('editor-desc').textContent = isEdit
       ? '更新匹配规则、处理方式和作用范围。'
-      : '配置正则匹配规则，并选择命中后脱敏还是直接拒绝。';
+      : '输入要匹配的内容，并选择命中后脱敏或拒绝请求。';
     el('save').textContent = isEdit ? '更新' : '创建';
 
     el('name').value = rule?.name ?? '';
     el('pattern').value = rule?.pattern ?? '';
+    el('use-regex').checked = rule?.settings.useRegex === true;
     el('action').value = rule?.settings.action ?? 'mask';
-    el('replacement').value = isEdit ? (rule.settings.replacement ?? '') : '[MASKED]';
+    el('replacement').value = rule?.settings.replacement ?? '';
     const scopes = isEdit ? (rule.settings.scopes ?? []) : [];
     for (const checkbox of el('scopes').querySelectorAll('input')) {
       checkbox.checked = scopes.includes(checkbox.value);
@@ -554,7 +556,7 @@
       }
       if (!rule.pattern) {
         el('pattern').focus();
-        throw new Error('请输入正则表达式');
+        throw new Error('请输入匹配内容');
       }
       core.validateRule(rule);
     } catch (error) {

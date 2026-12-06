@@ -1,7 +1,7 @@
 {
   "name": "prompt-protection",
   "version": "1.0.0",
-  "description": "按消息角色和正则表达式对 Magpie 网关请求脱敏或拒绝，附中文规则管理页面。",
+  "description": "按消息角色匹配原文或正则表达式，对 Magpie 网关请求脱敏或拒绝，附中文规则管理页面。",
   "type": "module",
   "files": ["prompt-protection.middleware.js", "fields.js", "page", "README.md"],
   "keywords": ["magpie", "magpie-middleware", "prompt-protection"],
