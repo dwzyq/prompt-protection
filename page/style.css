@@ -364,9 +364,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .data-table tbody tr:last-child td { border-bottom: 0; }
 
 .col-select { width: 42px; text-align: center; }
-.col-name { min-width: 150px; }
-.col-desc { min-width: 170px; max-width: 240px; }
-.col-pattern { min-width: 180px; max-width: 280px; }
+.col-name { min-width: 160px; }
+.col-pattern { min-width: 220px; max-width: 340px; }
 .col-action { width: 92px; }
 .col-scopes { width: 88px; }
 .col-status { width: 76px; }
@@ -384,23 +383,14 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .cell-name {
   font-weight: 500;
   color: var(--fg);
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cell-desc {
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--fg-2);
-  font-size: 13px;
 }
 
 .cell-pattern {
-  max-width: 280px;
+  max-width: 340px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -640,7 +630,7 @@ dialog.dialog::backdrop {
   background: rgba(0, 0, 0, 0.52);
 }
 
-.dialog-lg { width: min(680px, calc(100% - 24px)); }
+.dialog-lg { width: min(900px, calc(100% - 24px)); }
 .dialog-sm { width: min(440px, calc(100% - 24px)); }
 
 .dialog-header {
@@ -690,6 +680,20 @@ dialog.dialog::backdrop {
   min-width: 0;
 }
 
+.editor-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.editor-form-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 .form-item {
   display: flex;
   flex-direction: column;
@@ -697,10 +701,23 @@ dialog.dialog::backdrop {
   min-width: 0;
 }
 
+.form-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .form-label {
   font-size: 13px;
   font-weight: 500;
   color: var(--fg);
+}
+
+.form-hint {
+  font-size: 12px;
+  color: var(--muted-fg);
 }
 
 .form-label-muted { color: var(--muted-fg); }
@@ -711,22 +728,22 @@ dialog.dialog::backdrop {
   gap: 14px;
 }
 
-/* 5-column scope checkboxes (matching AxonHub md:grid-cols-5) */
 .scope-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .scope-cell {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 7px;
+  padding: 7px 11px;
   border-radius: 8px;
   border: 1px solid var(--border-strong);
   background: var(--table-bg);
   font-size: 13px;
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
   transition: border-color 0.14s ease, background-color 0.14s ease;
@@ -810,9 +827,12 @@ dialog.dialog::backdrop {
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 780px) {
+  .editor-columns { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 680px) {
   .app { padding: 14px; }
   .form-grid-2 { grid-template-columns: 1fr; }
-  .scope-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pagination-info { display: none; }
 }

@@ -229,19 +229,13 @@
     nameEl.title = rule.name;
     tdName.append(nameEl);
 
-    // 3. 描述
-    const tdDesc = node('td', undefined, 'col-desc');
-    const descEl = node('div', rule.description || '-', 'cell-desc');
-    if (rule.description) descEl.title = rule.description;
-    tdDesc.append(descEl);
-
-    // 4. 匹配规则
+    // 3. 匹配规则
     const tdPattern = node('td', undefined, 'col-pattern');
     const patternEl = node('div', rule.pattern, 'cell-pattern');
     patternEl.title = rule.pattern;
     tdPattern.append(patternEl);
 
-    // 5. 处理方式
+    // 4. 处理方式
     const tdAction = node('td', undefined, 'col-action');
     const actionBadge = node('span', isReject ? '拒绝' : '脱敏', `badge ${isReject ? 'badge-destructive' : 'badge-secondary'}`);
     if (!isReject && rule.settings.replacement) {
@@ -249,13 +243,13 @@
     }
     tdAction.append(actionBadge);
 
-    // 6. 作用范围（对齐 AxonHub Badge variant='outline' 显示数量，悬停显示详情）
+    // 5. 作用范围（对齐 AxonHub Badge variant='outline' 显示数量，悬停显示详情）
     const tdScopes = node('td', undefined, 'col-scopes');
     const scopeBadge = node('span', String(scopes.length), 'badge badge-outline');
     scopeBadge.title = scopes.length ? scopes.map(roleName).join('、') : '全部角色';
     tdScopes.append(scopeBadge);
 
-    // 7. 状态开关
+    // 6. 状态开关
     const tdStatus = node('td', undefined, 'col-status');
     const sw = node('button', undefined, 'switch');
     sw.type = 'button';
@@ -267,13 +261,13 @@
     sw.addEventListener('click', () => changeStatus([rule], enabled ? 'disabled' : 'enabled'));
     tdStatus.append(sw);
 
-    // 8. 创建时间
+    // 7. 创建时间
     const tdCreated = node('td', undefined, 'col-created');
     const dateEl = node('div', formatDate(rule.createdAt, false), 'cell-date');
     dateEl.title = rule.createdAt ? formatDate(rule.createdAt, true) : `#${rule.id}`;
     tdCreated.append(dateEl);
 
-    // 9. 操作（三点菜单）
+    // 8. 操作（三点菜单）
     const tdActions = node('td', undefined, 'col-actions');
     const menuBtn = node('button', undefined, 'btn btn-ghost btn-icon');
     menuBtn.type = 'button';
@@ -286,7 +280,7 @@
     });
     tdActions.append(menuBtn);
 
-    tr.append(tdSelect, tdName, tdDesc, tdPattern, tdAction, tdScopes, tdStatus, tdCreated, tdActions);
+    tr.append(tdSelect, tdName, tdPattern, tdAction, tdScopes, tdStatus, tdCreated, tdActions);
     return tr;
   }
 
@@ -338,13 +332,13 @@
     if (!loaded) {
       const tr = node('tr');
       const td = node('td', '加载中...', 'empty-cell');
-      td.colSpan = 9;
+      td.colSpan = 8;
       tr.append(td);
       tbody.replaceChildren(tr);
     } else if (!pageRows.length) {
       const tr = node('tr');
       const td = node('td', '暂无数据', 'empty-cell');
-      td.colSpan = 9;
+      td.colSpan = 8;
       tr.append(td);
       tbody.replaceChildren(tr);
     } else {
@@ -530,9 +524,8 @@
       ...editBase,
       id: editBase?.id ?? 1,
       name: el('name').value.trim(),
-      description: el('description').value,
       pattern: el('pattern').value,
-      status: editBase?.status ?? 'disabled',
+      status: editBase?.status ?? 'enabled',
       settings,
     };
   }
@@ -603,11 +596,10 @@
     el('save').textContent = isEdit ? '更新' : '创建';
 
     el('name').value = rule?.name ?? '';
-    el('description').value = rule?.description ?? '';
     el('pattern').value = rule?.pattern ?? '';
     el('action').value = rule?.settings.action ?? 'mask';
     el('replacement').value = isEdit ? (rule.settings.replacement ?? '') : '[MASKED]';
-    const scopes = isEdit ? (rule.settings.scopes ?? []) : ['user'];
+    const scopes = isEdit ? (rule.settings.scopes ?? []) : [];
     for (const checkbox of el('scopes').querySelectorAll('input')) {
       checkbox.checked = scopes.includes(checkbox.value);
     }

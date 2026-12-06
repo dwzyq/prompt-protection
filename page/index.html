@@ -52,7 +52,6 @@
                   <span class="sort-indicator" aria-hidden="true"></span>
                 </button>
               </th>
-              <th class="col-desc">描述</th>
               <th class="col-pattern">匹配规则</th>
               <th class="col-action">处理方式</th>
               <th class="col-scopes">作用范围</th>
@@ -172,51 +171,53 @@
     </div>
 
     <fieldset id="fields" class="dialog-body">
-      <div class="form-item">
-        <label class="form-label" for="name">名称</label>
-        <input id="name" class="input" type="text" required autocomplete="off" autofocus>
-      </div>
+      <div class="editor-columns">
+        <div class="editor-form-col">
+          <div class="form-item">
+            <label class="form-label" for="name">名称</label>
+            <input id="name" class="input" type="text" required autocomplete="off" autofocus>
+          </div>
 
-      <div class="form-item">
-        <label class="form-label" for="description">描述</label>
-        <input id="description" class="input" type="text" autocomplete="off">
-      </div>
+          <div class="form-item">
+            <label class="form-label" for="pattern">正则表达式</label>
+            <textarea id="pattern" class="textarea mono" rows="4" spellcheck="false" autocapitalize="off"></textarea>
+          </div>
 
-      <div class="form-item">
-        <label class="form-label" for="pattern">正则表达式</label>
-        <textarea id="pattern" class="textarea mono" rows="4" spellcheck="false" autocapitalize="off"></textarea>
-      </div>
+          <div class="form-grid-2">
+            <div class="form-item">
+              <label class="form-label" for="action">处理方式</label>
+              <select id="action" class="select">
+                <option value="mask">脱敏</option>
+                <option value="reject">拒绝</option>
+              </select>
+            </div>
 
-      <div class="form-grid-2">
-        <div class="form-item">
-          <label class="form-label" for="action">处理方式</label>
-          <select id="action" class="select">
-            <option value="mask">脱敏</option>
-            <option value="reject">拒绝</option>
-          </select>
+            <div class="form-item">
+              <label class="form-label" for="replacement">替换文本</label>
+              <input id="replacement" class="input" type="text" spellcheck="false" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="form-item">
+            <div class="form-label-row">
+              <span class="form-label">作用范围</span>
+              <span class="form-hint">不勾选则作用于全部角色</span>
+            </div>
+            <div id="scopes" class="scope-grid"></div>
+          </div>
         </div>
 
-        <div class="form-item">
-          <label class="form-label" for="replacement">替换文本</label>
-          <input id="replacement" class="input" type="text" spellcheck="false" autocomplete="off">
-        </div>
-      </div>
-
-      <div class="form-item">
-        <span class="form-label">作用范围</span>
-        <div id="scopes" class="scope-grid"></div>
-      </div>
-
-      <div class="preview-box">
-        <h4 class="preview-title">测试预览</h4>
-        <div class="form-item">
-          <label class="form-label form-label-muted" for="sample">测试文本</label>
-          <textarea id="sample" class="textarea" rows="3" placeholder="输入测试文本以预览正则替换效果" spellcheck="false"></textarea>
-        </div>
-        <div id="preview-result-wrap" class="form-item" hidden>
-          <span class="form-label form-label-muted">预览结果</span>
-          <div id="preview-output" class="preview-output"></div>
-        </div>
+        <aside class="preview-box" aria-labelledby="preview-title">
+          <h4 id="preview-title" class="preview-title">测试预览</h4>
+          <div class="form-item">
+            <label class="form-label form-label-muted" for="sample">测试文本</label>
+            <textarea id="sample" class="textarea" rows="6" placeholder="输入测试文本以预览正则替换效果" spellcheck="false"></textarea>
+          </div>
+          <div id="preview-result-wrap" class="form-item" hidden>
+            <span class="form-label form-label-muted">预览结果</span>
+            <div id="preview-output" class="preview-output"></div>
+          </div>
+        </aside>
       </div>
     </fieldset>
 
