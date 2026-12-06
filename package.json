@@ -10,6 +10,7 @@
     "page": {
       "title": "Prompt protection",
       "titles": { "zh": "提示保护" },
+      "icon": "page/icon.svg",
       "file": "page/index.html"
     },
     "options": { "rules": [] }
