@@ -78,19 +78,28 @@
     report('已删除', 'ok');
   }
 
+  let editBase = null;
   el('create').addEventListener('click', () => {
     editBase = null;
-    editor.showModal();
+    el('editor').showModal();
+    el('name').value = '';
+    el('pattern').value = '';
+    el('replacement').value = '[MASKED]';
+    el('scopes').querySelectorAll('input').forEach(i => i.checked = false);
   });
 
   el('save').addEventListener('click', async () => {
     const rule = {
-      id: editBase ? editBase.id : rules.reduce((m, r) => Math.max(m, r.id), 0) + 1,
+      id: editBase ? editBase.id : (rules.length > 0 ? Math.max(...rules.map(r => r.id)) + 1 : 1),
       name: el('name').value,
       pattern: el('pattern').value,
       status: 'enabled',
-      settings: { action: el('action').value, replacement: el('replacement').value, scopes: Array.from(el('scopes').querySelectorAll('input:checked'), i => i.value) },
-      createdAt: new Date().toISOString()
+      settings: {
+        action: el('action').value,
+        replacement: el('replacement').value,
+        scopes: Array.from(el('scopes').querySelectorAll('input:checked'), i => i.value)
+      },
+      createdAt: editBase ? editBase.createdAt : new Date().toISOString()
     };
     rules = editBase ? rules.map(r => r.id === rule.id ? rule : r) : [...rules, rule];
     await bridge.options.set({ rules });

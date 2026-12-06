@@ -8,8 +8,8 @@
     }
     const settings = rule.settings;
     if (!settings || !['mask', 'reject'].includes(settings.action)) throw new Error('请选择脱敏或拒绝');
-    if (settings.action === 'mask' && (typeof settings.replacement !== 'string' || !settings.replacement.length)) {
-      throw new Error('脱敏规则需要非空替换文本');
+    if (settings.action === 'mask' && settings.replacement !== undefined && typeof settings.replacement !== 'string') {
+      throw new Error('替换文本必须为字符串');
     }
     const scopes = settings.scopes ?? [];
     if (!Array.isArray(scopes) || scopes.some(scope => !SCOPES.includes(scope))) throw new Error('消息角色无效');
@@ -17,7 +17,7 @@
     let regex;
     try { regex = new RegExp(rule.pattern, 'gu'); }
     catch (error) { throw new Error('正则表达式无效：' + error.message); }
-    return { regex, scopes, action: settings.action, replacement: settings.replacement };
+    return { regex, scopes, action: settings.action, replacement: settings.replacement ?? '' };
   }
 
   function validateRule(rule) { compileRule(rule); }

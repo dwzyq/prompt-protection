@@ -630,7 +630,7 @@ dialog.dialog::backdrop {
   background: rgba(0, 0, 0, 0.52);
 }
 
-.dialog-lg { width: min(900px, calc(100% - 24px)); }
+.dialog-lg { width: min(640px, calc(100% - 24px)); }
 .dialog-sm { width: min(440px, calc(100% - 24px)); }
 
 .dialog-header {
@@ -674,20 +674,6 @@ dialog.dialog::backdrop {
   padding: 8px 24px 16px;
   border: 0;
   overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-
-.editor-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-
-.editor-form-col {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -752,49 +738,6 @@ dialog.dialog::backdrop {
 .scope-cell:hover { background: var(--muted-bg); }
 .scope-cell:has(input:checked) { border-color: var(--primary); }
 
-/* Test preview box (matching AxonHub rounded-lg border p-4) */
-.preview-box {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 10px;
-  border: 1px solid var(--border-strong);
-  background: transparent;
-}
-
-.preview-title {
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.preview-output {
-  border-radius: 8px;
-  background: var(--muted-bg);
-  padding: 11px 12px;
-  font-size: 13px;
-}
-
-.preview-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.preview-row .ico { margin-top: 2px; }
-.preview-match { color: var(--green); }
-.preview-error { color: var(--destructive); }
-.preview-none { color: var(--muted-fg); }
-
-.preview-pre {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: var(--code);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
 .dialog-footer {
   padding: 12px 24px 20px;
   display: flex;
@@ -825,10 +768,6 @@ dialog.dialog::backdrop {
   color: var(--muted-fg);
   line-height: 1.55;
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 780px) {
-  .editor-columns { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 680px) {
