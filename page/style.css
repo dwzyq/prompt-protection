@@ -70,15 +70,12 @@ body:has(#bulk:not([hidden])) .app { padding-bottom: 94px; }
 .page-mark {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  background: var(--accent-soft);
   color: var(--accent);
 }
-.page-mark svg { width: 26px; height: 26px; }
+.page-mark svg { width: 32px; height: 32px; }
 h1 { font-size: clamp(21px, 3vw, 28px); font-weight: 700; line-height: 1.2; }
 .page-desc, .dialog-desc { margin-top: 6px; color: var(--muted); font-size: 13px; }
 .page-header-actions { gap: 8px; flex: none; }
@@ -401,7 +398,6 @@ dialog.dialog::backdrop { background: rgb(10 15 24 / 47%); }
 
 @media (max-width: 38rem) {
   .page-header { flex-wrap: wrap; align-items: flex-start; margin-bottom: 16px; }
-  .page-mark { width: 40px; height: 40px; border-radius: 12px; }
   .page-header-actions { margin-inline-start: auto; }
   .panel-toolbar, .table-toolbar, .pagination-bar { padding-inline: 12px; }
   .filter-bar { flex: 1 1 100%; }
