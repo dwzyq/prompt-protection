@@ -118,19 +118,22 @@
     }
   }
 
-  function closeRowMenu() {
+  function closeRowMenu(restoreFocus = false) {
+    const anchor = menuAnchor;
     rowMenu.hidden = true;
     menuRule = null;
     menuAnchor = null;
+    anchor?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) anchor?.focus({ preventScroll: true });
   }
 
   function openRowMenu(rule, anchor) {
-    if (!rowMenu.hidden && menuRule && menuRule.id === rule.id) {
-      closeRowMenu();
-      return;
-    }
+    const wasOpen = menuAnchor === anchor;
+    closeRowMenu();
+    if (wasOpen) return;
     menuRule = rule;
     menuAnchor = anchor;
+    anchor.setAttribute('aria-expanded', 'true');
     rowMenu.hidden = false;
     const rect = anchor.getBoundingClientRect();
     const menuWidth = rowMenu.offsetWidth;
@@ -142,6 +145,7 @@
       : rect.bottom + 4;
     rowMenu.style.left = `${left}px`;
     rowMenu.style.top = `${top}px`;
+    el('menu-edit').focus({ preventScroll: true });
   }
 
   function refreshSelection() {
@@ -151,13 +155,19 @@
     checkbox.indeterminate = count > 0 && count < pageRows.length;
     checkbox.disabled = busy || !ready || !pageRows.length;
     el('pagination-info').textContent = loaded
-      ? `已选 ${selected.size} 行，当前显示 ${pageRows.length} 条（共 ${filteredRules.length} 条）`
+      ? `共 ${filteredRules.length} 条规则${selected.size ? ` · 已选 ${selected.size} 条` : ''}`
       : '';
     el('bulk').hidden = !selected.size;
     el('selected-count').textContent = String(selected.size);
     for (const id of ['bulk-enable', 'bulk-disable', 'bulk-delete', 'bulk-clear']) {
       el(id).disabled = busy || !ready;
     }
+  }
+
+  function cellLabel(text) {
+    const label = node('span', text, 'cell-meta-label');
+    label.setAttribute('aria-hidden', 'true');
+    return label;
   }
 
   function ruleRow(rule) {
@@ -181,54 +191,55 @@
     });
     tdSelect.append(checkbox);
 
-    // 2. 名称
     const tdName = node('td', undefined, 'col-name');
-    const nameEl = node('div', rule.name, 'cell-name');
+    const nameEl = node('span', rule.name, 'cell-name');
     nameEl.title = rule.name;
-    tdName.append(nameEl);
+    tdName.append(nameEl, node('span', `#${rule.id}`, 'cell-id'));
 
-    // 3. 匹配规则
     const tdPattern = node('td', undefined, 'col-pattern');
-    const patternEl = node('div', rule.settings.useRegex ? `正则 · ${rule.pattern}` : rule.pattern, 'cell-pattern');
+    const matchSummary = node('div', undefined, 'match-summary');
+    const useRegex = rule.settings.useRegex === true;
+    const mode = node('span', useRegex ? '正则表达式' : '原文匹配', useRegex ? 'mode-label regex' : 'mode-label');
+    const patternEl = node('code', rule.pattern, 'cell-pattern');
     patternEl.title = rule.pattern;
-    tdPattern.append(patternEl);
+    matchSummary.append(mode, patternEl);
+    tdPattern.append(matchSummary);
 
-    // 4. 处理方式
     const tdAction = node('td', undefined, 'col-action');
-    const actionBadge = node('span', isReject ? '拒绝' : '脱敏', `badge ${isReject ? 'badge-destructive' : 'badge-secondary'}`);
+    const actionBadge = node('span', isReject ? '拒绝' : '脱敏', isReject ? 'badge badge-destructive' : 'badge');
     if (!isReject) {
       actionBadge.title = rule.settings.replacement ? `替换为：${rule.settings.replacement}` : '删除匹配内容';
     }
-    tdAction.append(actionBadge);
+    tdAction.append(cellLabel('处理方式'), actionBadge);
 
-    // 5. 作用范围（对齐 AxonHub Badge variant='outline' 显示数量，悬停显示详情）
     const tdScopes = node('td', undefined, 'col-scopes');
-    const scopeBadge = node('span', String(scopes.length), 'badge badge-outline');
-    scopeBadge.title = scopes.length ? scopes.map(roleName).join('、') : '全部角色';
-    tdScopes.append(scopeBadge);
+    const scopeText = scopes.length ? scopes.map(roleName).join('、') : '全部角色';
+    tdScopes.append(cellLabel('作用范围'), node('span', scopeText, 'cell-scopes'));
 
-    // 6. 状态开关
     const tdStatus = node('td', undefined, 'col-status');
     const sw = node('button', undefined, 'switch');
     sw.type = 'button';
     sw.setAttribute('role', 'switch');
     sw.setAttribute('aria-checked', String(enabled));
-    sw.setAttribute('aria-label', `${enabled ? '禁用' : '启用'}规则「${rule.name}」`);
-    sw.append(node('span', undefined, 'switch-thumb'));
+    sw.setAttribute('aria-label', `规则「${rule.name}」启用状态`);
+    const track = node('span', undefined, 'switch-track');
+    track.setAttribute('aria-hidden', 'true');
+    track.append(node('span', undefined, 'switch-thumb'));
+    sw.append(track, node('span', enabled ? '已启用' : '已禁用'));
     sw.addEventListener('click', () => confirmAction([rule], enabled ? 'disabled' : 'enabled'));
     tdStatus.append(sw);
 
-    // 7. 创建时间
     const tdCreated = node('td', undefined, 'col-created');
-    const dateEl = node('div', formatDate(rule.createdAt, false), 'cell-date');
-    dateEl.title = rule.createdAt ? formatDate(rule.createdAt, true) : `#${rule.id}`;
-    tdCreated.append(dateEl);
+    const dateEl = node('span', formatDate(rule.createdAt), 'cell-date');
+    dateEl.title = rule.createdAt ? formatDate(rule.createdAt, true) : '未记录创建时间';
+    tdCreated.append(cellLabel('创建于'), dateEl);
 
-    // 8. 操作（三点菜单）
     const tdActions = node('td', undefined, 'col-actions');
     const menuBtn = node('button', undefined, 'btn btn-ghost btn-icon');
     menuBtn.type = 'button';
     menuBtn.setAttribute('aria-label', `打开规则「${rule.name}」的操作菜单`);
+    menuBtn.setAttribute('aria-controls', rowMenu.id);
+    menuBtn.setAttribute('aria-expanded', 'false');
     menuBtn.append(el('row-menu-icon').content.cloneNode(true));
     menuBtn.addEventListener('click', event => {
       event.stopPropagation();
@@ -236,7 +247,10 @@
     });
     tdActions.append(menuBtn);
 
-    tr.append(tdSelect, tdName, tdPattern, tdAction, tdScopes, tdStatus, tdCreated, tdActions);
+    tr.setAttribute('role', 'row');
+    const cells = [tdSelect, tdName, tdPattern, tdAction, tdScopes, tdStatus, tdCreated, tdActions];
+    for (const cell of cells) cell.setAttribute('role', 'cell');
+    tr.append(...cells);
     return tr;
   }
 
@@ -253,24 +267,11 @@
     return (a.id - b.id) * dir;
   }
 
-  function updateSortHeaders() {
-    for (const btn of [el('sort-name'), el('sort-created')]) {
-      const indicator = btn.querySelector('.sort-indicator');
-      if (btn.dataset.sort === sortField) {
-        indicator.textContent = sortDesc ? '↓' : '↑';
-      } else {
-        indicator.textContent = '↕';
-      }
-    }
-  }
-
   function render() {
     const query = el('search').value.trim().toLocaleLowerCase();
     filteredRules = rules
       .filter(rule => visible(rule) && (!query || rule.name.toLocaleLowerCase().includes(query)))
       .sort(compareRules);
-
-    updateSortHeaders();
     renderPage();
   }
 
@@ -283,9 +284,24 @@
     if (pageRows.length) {
       tbody.replaceChildren(...pageRows.map(ruleRow));
     } else {
-      const tr = node('tr');
-      const td = node('td', loaded ? '暂无数据' : '加载中...', 'empty-cell');
+      let title, detail;
+      if (!loaded) {
+        title = busy ? '正在读取规则…' : '暂时无法读取规则';
+        if (!busy) detail = '点击页面顶部的「刷新」重试。';
+      } else if (rules.some(visible)) {
+        title = '没有匹配的规则';
+        detail = '可更换关键词，或清空搜索框。';
+      } else {
+        title = '还没有提示保护规则';
+        detail = '点击「创建规则」添加要脱敏或拦截的内容。';
+      }
+      const tr = node('tr', undefined, 'placeholder-row');
+      const td = node('td', undefined, 'empty-cell');
+      tr.setAttribute('role', 'row');
+      td.setAttribute('role', 'cell');
       td.colSpan = tbody.closest('table').tHead.rows[0].cells.length;
+      td.append(node('p', title, 'empty-title'));
+      if (detail) td.append(node('p', detail, 'empty-detail'));
       tr.append(td);
       tbody.replaceChildren(tr);
     }
@@ -295,14 +311,13 @@
   function syncControls() {
     closeRowMenu();
     const pages = Math.max(1, Math.ceil(filteredRules.length / pageSize));
-    for (const control of el('rules').querySelectorAll('input, button')) control.disabled = busy || !ready;
-    const hasPrev = page > 1;
-    const hasNext = page < pages;
-    el('page-status').textContent = loaded ? `${hasPrev ? `第 ${page} 页` : '首页'} | ${hasNext ? `共 ${pages} 页` : '末页'}` : '';
-    el('first').disabled = !hasPrev || busy;
-    el('prev').disabled = !hasPrev || busy;
-    el('next').disabled = !hasNext || busy;
-    el('page-size').disabled = busy;
+    const tbody = el('rules');
+    tbody.setAttribute('aria-busy', String(busy));
+    for (const control of tbody.querySelectorAll('input, button')) control.disabled = busy || !ready;
+    el('page-status').textContent = loaded ? `${page} / ${pages}` : '—';
+    el('first').disabled = el('prev').disabled = page <= 1 || busy;
+    el('next').disabled = page >= pages || busy;
+    el('page-size').disabled = el('sort-order').disabled = busy;
 
     el('create').disabled = !ready || busy;
     el('refresh').disabled = busy;
@@ -320,7 +335,8 @@
   async function run(operation) {
     if (busy) return;
     busy = true;
-    syncControls();
+    if (loaded) syncControls();
+    else renderPage();
     try { await operation(); }
     catch (error) { report(reason(error), 'error'); }
     finally { busy = false; render(); }
@@ -446,20 +462,27 @@
     el('replacement').disabled = busy || el('action').value !== 'mask';
   }
 
+  function syncMatchHint() {
+    const regex = el('use-regex').checked;
+    el('pattern').placeholder = regex ? '输入正则表达式，不需要 /…/ 定界符' : '可粘贴完整的多行文本';
+    el('pattern-help').textContent = regex
+      ? '使用 JavaScript 正则表达式，全局匹配（gu）。'
+      : '按原文匹配，区分大小写、空格和换行。';
+  }
+
   function openEditor(rule = null) {
     closeRowMenu();
     editBase = rule;
     editConflict = false;
     const isEdit = !!rule;
     el('editor-title').textContent = isEdit ? '编辑提示保护规则' : '创建提示保护规则';
-    el('editor-desc').textContent = isEdit
-      ? '更新匹配规则、处理方式和作用范围。'
-      : '输入要匹配的内容，并选择命中后脱敏或拒绝请求。';
-    el('save').textContent = isEdit ? '更新' : '创建';
+    el('editor-desc').textContent = isEdit ? `规则 #${rule.id}` : '创建后默认启用。';
+    el('save').textContent = isEdit ? '保存修改' : '创建规则';
 
     el('name').value = rule?.name ?? '';
     el('pattern').value = rule?.pattern ?? '';
     el('use-regex').checked = rule?.settings.useRegex === true;
+    syncMatchHint();
     el('action').value = rule?.settings.action ?? 'mask';
     el('replacement').value = rule?.settings.replacement ?? '';
     const scopes = isEdit ? (rule.settings.scopes ?? []) : [];
@@ -509,14 +532,12 @@
   el('create').addEventListener('click', () => openEditor(null));
   el('search').addEventListener('input', () => { page = 1; selected.clear(); render(); });
 
-  for (const btn of [el('sort-name'), el('sort-created')]) {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.sort;
-      if (sortField === target) sortDesc = !sortDesc;
-      else { sortField = target; sortDesc = target === 'createdAt'; }
-      render();
-    });
-  }
+  el('sort-order').addEventListener('change', event => {
+    const [field, direction] = event.target.value.split(':');
+    sortField = field;
+    sortDesc = direction === 'desc';
+    render();
+  });
 
   el('page-size').addEventListener('change', event => {
     pageSize = Number(event.target.value) || 20;
@@ -554,22 +575,32 @@
 
   el('menu-edit').addEventListener('click', () => {
     const target = menuRule;
-    closeRowMenu();
+    closeRowMenu(true);
     if (target) openEditor(target);
   });
   el('menu-delete').addEventListener('click', () => {
     const target = menuRule;
-    closeRowMenu();
+    closeRowMenu(true);
     if (target) confirmAction([target], 'delete');
   });
 
-  document.addEventListener('click', event => {
-    if (!rowMenu.hidden && !rowMenu.contains(event.target) && event.target !== menuAnchor) {
-      closeRowMenu();
+  function dismissMenuOutside(event) {
+    if (menuAnchor && !rowMenu.contains(event.target) && !menuAnchor.contains(event.target)) closeRowMenu();
+  }
+  document.addEventListener('click', dismissMenuOutside);
+  document.addEventListener('focusin', dismissMenuOutside);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menuAnchor) {
+      event.preventDefault();
+      closeRowMenu(true);
     }
   });
-  window.addEventListener('resize', closeRowMenu);
-  window.addEventListener('scroll', closeRowMenu, true);
+  window.addEventListener('resize', () => closeRowMenu());
+  window.addEventListener('scroll', () => closeRowMenu(), true);
+  el('toast-close').addEventListener('click', () => {
+    clearTimeout(toastTimer);
+    el('toast').hidden = true;
+  });
 
   el('keep').addEventListener('click', () => confirmDialog.close());
   el('confirm-close').addEventListener('click', () => { if (!busy) confirmDialog.close(); });
@@ -578,6 +609,7 @@
   el('cancel').addEventListener('click', () => editor.close());
   el('editor-close').addEventListener('click', () => { if (!busy) editor.close(); });
   el('action').addEventListener('change', syncReplacementDisabled);
+  el('use-regex').addEventListener('change', syncMatchHint);
   el('save').addEventListener('click', saveDraft);
 
   for (const dialog of [editor, confirmDialog]) {
@@ -586,6 +618,5 @@
   editor.addEventListener('close', () => { editBase = null; editConflict = false; });
   confirmDialog.addEventListener('close', () => { pendingAction = null; });
 
-  render();
   refresh(true);
 })();

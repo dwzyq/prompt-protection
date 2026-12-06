@@ -8,73 +8,78 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
+  <main class="app">
     <header class="page-header">
-      <div class="page-header-text">
-        <h1>提示保护规则</h1>
-        <p class="page-desc">按文本或正则表达式匹配提示内容，对命中内容脱敏或拒绝请求。</p>
+      <div class="page-intro">
+        <span class="page-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3.5l7 3v5.2c0 4-2.7 7.3-7 8.8-4.3-1.5-7-4.8-7-8.8V6.5l7-3z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <div>
+          <h1>提示保护规则</h1>
+          <p class="page-desc">在请求发送前，脱敏指定内容或拦截命中的请求。</p>
+        </div>
       </div>
       <div class="page-header-actions">
-        <button id="refresh" class="btn btn-outline btn-icon" type="button" title="刷新配置" aria-label="刷新配置">
+        <button id="refresh" class="btn btn-outline" type="button">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4"/>
-            <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+            <path d="M20 11a8.1 8.1 0 0 0-15.5-2m-.5-4v4h4M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
           </svg>
+          <span>刷新</span>
         </button>
         <button id="create" class="btn btn-primary" type="button" disabled>
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           <span>创建规则</span>
         </button>
       </div>
     </header>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden>
-      <span id="toast-text"></span>
-    </div>
-
-    <main class="main">
-      <div class="filter-bar">
-        <input id="search" class="input filter-input" type="search" placeholder="按名称筛选..." aria-label="按名称筛选" autocomplete="off">
+    <section class="rules-panel" aria-labelledby="rules-title">
+      <div class="panel-toolbar">
+        <h2 id="rules-title">规则列表</h2>
+        <div class="filter-bar">
+          <div class="search-box">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+            <input id="search" class="input" type="search" placeholder="按名称搜索" aria-label="按名称搜索" autocomplete="off">
+          </div>
+          <select id="sort-order" class="select" aria-label="列表排序">
+            <option value="createdAt:desc" selected>最新创建</option>
+            <option value="createdAt:asc">最早创建</option>
+            <option value="name:asc">名称升序</option>
+            <option value="name:desc">名称降序</option>
+          </select>
+        </div>
       </div>
-
+      <div class="table-toolbar">
+        <label class="check-label"><input id="check-page" class="checkbox" type="checkbox" disabled>全选本页</label>
+        <span class="execution-note">启用的规则按编号从小到大执行</span>
+      </div>
       <div class="table-card">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th class="col-select">
-                <input id="check-page" class="checkbox" type="checkbox" aria-label="全选" disabled>
-              </th>
-              <th class="col-name">
-                <button id="sort-name" class="sort-btn" type="button" data-sort="name">
-                  <span>名称</span>
-                  <span class="sort-indicator" aria-hidden="true"></span>
-                </button>
-              </th>
-              <th class="col-pattern">匹配规则</th>
-              <th class="col-action">处理方式</th>
-              <th class="col-scopes">作用范围</th>
-              <th class="col-status">状态</th>
-              <th class="col-created">
-                <button id="sort-created" class="sort-btn" type="button" data-sort="createdAt">
-                  <span>创建时间</span>
-                  <span class="sort-indicator" aria-hidden="true"></span>
-                </button>
-              </th>
-              <th class="col-actions">操作</th>
+        <table class="data-table" role="table" aria-labelledby="rules-title">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th class="col-select" scope="col" role="columnheader"><span class="sr-only">选择</span></th>
+              <th class="col-name" scope="col" role="columnheader">名称</th>
+              <th class="col-pattern" scope="col" role="columnheader">匹配内容</th>
+              <th class="col-action" scope="col" role="columnheader">处理方式</th>
+              <th class="col-scopes" scope="col" role="columnheader">作用范围</th>
+              <th class="col-status" scope="col" role="columnheader">状态</th>
+              <th class="col-created" scope="col" role="columnheader">创建时间</th>
+              <th class="col-actions" scope="col" role="columnheader"><span class="sr-only">操作</span></th>
             </tr>
           </thead>
-          <tbody id="rules"></tbody>
+          <tbody id="rules" role="rowgroup" aria-busy="true">
+            <tr class="placeholder-row" role="row"><td class="empty-cell" colspan="8" role="cell"><p>正在读取规则…</p></td></tr>
+          </tbody>
         </table>
       </div>
-
       <div class="pagination-bar">
-        <div id="pagination-info" class="pagination-info"></div>
+        <div id="pagination-info" class="pagination-info" aria-live="polite"></div>
         <div class="pagination-controls">
-          <div class="page-size-group">
-            <label for="page-size" class="page-size-label">每页行数</label>
-            <select id="page-size" class="select page-size-select">
+          <label class="page-size-group">每页
+            <select id="page-size" class="select page-size-select" aria-label="每页规则数">
               <option value="10">10</option>
               <option value="20" selected>20</option>
               <option value="30">30</option>
@@ -82,162 +87,122 @@
               <option value="50">50</option>
               <option value="100">100</option>
             </select>
-          </div>
-          <div id="page-status" class="page-status"></div>
-          <div class="page-nav-buttons">
+          </label>
+          <nav class="page-nav" aria-label="规则分页">
             <button id="first" class="btn btn-outline btn-icon" type="button" title="第一页" aria-label="第一页" disabled>
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5"/>
-              </svg>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5m7 10-5-5 5-5"/></svg>
             </button>
             <button id="prev" class="btn btn-outline btn-icon" type="button" title="上一页" aria-label="上一页" disabled>
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M15 18l-6-6 6-6"/>
-              </svg>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
+            <span id="page-status" class="page-status"></span>
             <button id="next" class="btn btn-outline btn-icon" type="button" title="下一页" aria-label="下一页" disabled>
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 18l6-6-6-6"/>
-              </svg>
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
             </button>
-          </div>
+          </nav>
         </div>
       </div>
-    </main>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden>
+    <span id="toast-text" role="status"></span>
+    <button id="toast-close" class="btn btn-ghost btn-icon" type="button" aria-label="关闭提示"><span aria-hidden="true">×</span></button>
   </div>
 
-  <!-- 悬浮批量操作栏（对齐 AxonHub fixed bottom-6 left-1/2） -->
-  <div id="bulk" class="floating-bulk" hidden>
-    <div class="floating-bulk-inner">
-      <button id="bulk-clear" class="btn btn-ghost btn-icon" type="button" title="取消选择" aria-label="取消选择">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6L6 18M6 6l12 12"/>
-        </svg>
-      </button>
-      <div class="bulk-count">
-        <span id="selected-count" class="bulk-count-badge">0</span>
-        <span class="bulk-count-label">已选</span>
-      </div>
-      <div class="bulk-sep" aria-hidden="true"></div>
-      <button id="bulk-enable" class="btn btn-ghost btn-icon bulk-btn-enable" type="button" title="启用" aria-label="启用所选规则">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 12l5 5L20 7"/>
-        </svg>
-      </button>
-      <button id="bulk-disable" class="btn btn-ghost btn-icon bulk-btn-disable" type="button" title="禁用" aria-label="禁用所选规则">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9"/>
-          <path d="M5.7 5.7l12.6 12.6"/>
-        </svg>
-      </button>
-      <button id="bulk-delete" class="btn btn-ghost btn-icon bulk-btn-delete" type="button" title="删除" aria-label="删除所选规则">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>
-        </svg>
-      </button>
+  <div id="bulk" class="floating-bulk" role="group" aria-label="批量操作" hidden>
+    <button id="bulk-clear" class="btn btn-ghost btn-icon" type="button" title="取消选择" aria-label="取消选择">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <span class="bulk-count">已选 <strong id="selected-count">0</strong> 条</span>
+    <div class="bulk-actions">
+      <button id="bulk-enable" class="btn btn-ghost" type="button">启用</button>
+      <button id="bulk-disable" class="btn btn-ghost" type="button">禁用</button>
+      <button id="bulk-delete" class="btn btn-ghost text-danger" type="button">删除</button>
     </div>
   </div>
 
   <template id="row-menu-icon">
-    <svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true">
-      <circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/>
-    </svg>
+    <svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
   </template>
 
-  <!-- 行操作下拉菜单 -->
-  <div id="row-menu" class="dropdown-menu" role="menu" hidden>
-    <button id="menu-edit" class="dropdown-item" type="button" role="menuitem">
+  <div id="row-menu" class="dropdown-menu" role="group" aria-label="规则操作" hidden>
+    <button id="menu-edit" class="dropdown-item" type="button">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M7 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1"/>
-        <path d="M20.385 6.585a2.1 2.1 0 0 0-2.97-2.97L9 12v3h3l8.385-8.415z"/>
+        <path d="M7 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1M20.385 6.585a2.1 2.1 0 0 0-2.97-2.97L9 12v3h3l8.385-8.415z"/>
       </svg>
-      <span>编辑</span>
+      编辑规则
     </button>
-    <div class="dropdown-sep" role="separator"></div>
-    <button id="menu-delete" class="dropdown-item dropdown-item-danger" type="button" role="menuitem">
+    <button id="menu-delete" class="dropdown-item text-danger" type="button">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>
       </svg>
-      <span>删除</span>
+      删除规则
     </button>
   </div>
 
-  <!-- 创建 / 编辑弹窗（1:1 对齐 AxonHub RulesActionDialog） -->
   <dialog id="editor" class="dialog dialog-lg" aria-labelledby="editor-title" aria-describedby="editor-desc">
     <div class="dialog-header">
-      <div class="dialog-header-text">
+      <div>
         <h2 id="editor-title">创建提示保护规则</h2>
-        <p id="editor-desc" class="dialog-desc">输入要匹配的内容，并选择命中后脱敏或拒绝请求。</p>
+        <p id="editor-desc" class="dialog-desc">创建后默认启用。</p>
       </div>
-      <button id="editor-close" class="dialog-close" type="button" aria-label="关闭">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6L6 18M6 6l12 12"/>
-        </svg>
-      </button>
+      <button id="editor-close" class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="关闭"><span aria-hidden="true">×</span></button>
     </div>
-
     <fieldset id="fields" class="dialog-body">
       <div class="form-item">
-        <label class="form-label" for="name">名称</label>
-        <input id="name" class="input" type="text" required autocomplete="off" autofocus>
+        <label class="form-label" for="name">规则名称</label>
+        <input id="name" class="input" type="text" placeholder="例如：清除内部标记" required autocomplete="off" autofocus>
       </div>
 
-      <div class="form-item">
+      <div class="form-item pattern-editor">
         <div class="form-label-row">
           <label class="form-label" for="pattern">匹配内容</label>
-          <label class="form-label" for="use-regex"><input id="use-regex" class="checkbox" type="checkbox"> 使用正则表达式</label>
+          <label class="check-label regex-option" for="use-regex"><input id="use-regex" class="checkbox" type="checkbox">使用正则表达式</label>
         </div>
-        <textarea id="pattern" class="textarea mono" rows="8" placeholder="可粘贴完整的多行文本" spellcheck="false" autocapitalize="off"></textarea>
+        <textarea id="pattern" class="textarea mono" rows="8" placeholder="可粘贴完整的多行文本" aria-describedby="pattern-help" spellcheck="false" autocapitalize="off"></textarea>
+        <p id="pattern-help" class="form-hint">按原文匹配，区分大小写、空格和换行。</p>
       </div>
 
       <div class="form-grid-2">
         <div class="form-item">
-          <label class="form-label" for="action">处理方式</label>
+          <label class="form-label" for="action">命中时</label>
           <select id="action" class="select">
             <option value="mask">脱敏</option>
-            <option value="reject">拒绝</option>
+            <option value="reject">拒绝请求</option>
           </select>
         </div>
-
         <div class="form-item">
-          <label class="form-label" for="replacement">替换文本</label>
-          <input id="replacement" class="input" type="text" placeholder="留空则直接移除匹配内容" spellcheck="false" autocomplete="off">
+          <label class="form-label" for="replacement">替换文本 <span class="form-hint">（可选）</span></label>
+          <input id="replacement" class="input" type="text" placeholder="留空则删除匹配内容" spellcheck="false" autocomplete="off">
         </div>
       </div>
 
-      <div class="form-item">
+      <div class="form-item" role="group" aria-labelledby="scope-label" aria-describedby="scope-help">
         <div class="form-label-row">
-          <span class="form-label">作用范围</span>
-          <span class="form-hint">不勾选则作用于全部角色</span>
+          <span id="scope-label" class="form-label">作用范围</span>
+          <span id="scope-help" class="form-hint">不勾选则匹配全部角色</span>
         </div>
         <div id="scopes" class="scope-grid"></div>
       </div>
     </fieldset>
-
     <div class="dialog-footer">
       <p id="editor-message" class="form-message" role="status"></p>
       <div class="dialog-footer-actions">
         <button id="editor-refresh" class="btn btn-outline" type="button" hidden>重读配置</button>
         <button id="cancel" class="btn btn-outline" type="button">取消</button>
-        <button id="save" class="btn btn-primary" type="button">创建</button>
+        <button id="save" class="btn btn-primary" type="button">创建规则</button>
       </div>
     </div>
   </dialog>
 
-  <!-- 确认弹窗（删除 / 状态变更 / 批量操作） -->
   <dialog id="confirm" class="dialog dialog-sm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
     <div class="dialog-header">
-      <div class="dialog-header-text">
-        <h2 id="confirm-title">删除提示保护规则</h2>
-      </div>
-      <button id="confirm-close" class="dialog-close" type="button" aria-label="关闭">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 6L6 18M6 6l12 12"/>
-        </svg>
-      </button>
+      <h2 id="confirm-title">删除提示保护规则</h2>
+      <button id="confirm-close" class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="关闭"><span aria-hidden="true">×</span></button>
     </div>
     <div class="dialog-body">
-      <p id="confirm-text" class="confirm-desc"></p>
+      <p id="confirm-text" class="dialog-desc"></p>
       <p id="confirm-message" class="form-message" role="status"></p>
     </div>
     <div class="dialog-footer">
