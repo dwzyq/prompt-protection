@@ -65,11 +65,16 @@ test('archived, disabled and soft-deleted rules leave original bytes for the hos
   assert.equal(request('responses', { input: 'x' }, options), undefined);
 });
 
-test('preview and the live entry produce the same capture replacement', () => {
+test('capture replacements expand on every match', () => {
   const mask = rule(1, 'work-(?<num>\\d+)', 'mask', [], '$<num>/$$/$1');
-  const input = 'work-42 work-81';
-  const { hasMatch, result } = globalThis.PromptProtectionRules.previewRule(mask, input);
-  assert.equal(hasMatch, true);
-  assert.equal(result, '42/$/42 81/$/81');
-  assert.equal(request('responses', { input }, [mask]).input, result);
+  assert.equal(request('responses', { input: 'work-42 work-81' }, [mask]).input, '42/$/42 81/$/81');
+});
+
+test('an empty replacement removes every match, including an entire message', () => {
+  const mask = rule(1, 'private', 'mask', ['user'], '');
+  const out = request('chat', { messages: [
+    { role: 'user', content: 'a-private-b-private-c' },
+    { role: 'user', content: 'private' }
+  ] }, [mask]);
+  assert.deepEqual(out.messages.map(msg => msg.content), ['a--b--c', '']);
 });

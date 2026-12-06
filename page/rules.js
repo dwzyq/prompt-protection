@@ -32,7 +32,5 @@
     return { hasMatch, result: text.replace(re, compiled.replacement) };
   }
 
-  function previewRule(rule, testText) { return applyText(compileRule(rule), testText); }
-
-  globalThis.PromptProtectionRules = Object.freeze({ SCOPES, compileRule, validateRule, applyText, previewRule });
+  globalThis.PromptProtectionRules = Object.freeze({ SCOPES, compileRule, validateRule, applyText });
 })();
