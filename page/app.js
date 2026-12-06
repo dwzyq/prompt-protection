@@ -10,7 +10,7 @@
 
   let core, bridge;
   let rules = [], filteredRules = [], pageRows = [], page = 1, pageSize = 20;
-  let sortField = 'createdAt', sortDesc = true;
+  let sortField = 'createdAt', sortDesc = false;
   let ready = false, busy = false, loaded = false;
   let editBase = null, editConflict = false;
   let pendingAction = null;
