@@ -13,7 +13,6 @@
   --accent-soft: var(--magpie-accent-soft, color-mix(in srgb, var(--accent) 12%, transparent));
   --danger: var(--magpie-red, light-dark(#a22632, #ff9eaa));
   --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
-  --success: var(--magpie-green, light-dark(#1a6b45, #94dfb3));
   --code: var(--magpie-code, ui-monospace, Menlo, Consolas, monospace);
   --shadow: 0 16px 55px rgb(0 0 0 / 18%), 0 2px 8px rgb(0 0 0 / 10%);
 }
@@ -266,28 +265,13 @@ h1 { font-size: clamp(21px, 3vw, 28px); font-weight: 700; line-height: 1.2; }
 .page-status { min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Floating controls and feedback */
-.toast, .floating-bulk, .dropdown-menu, dialog.dialog {
+.floating-bulk, .dropdown-menu, dialog.dialog {
   background: var(--card);
   color: var(--fg);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
 }
-.toast {
-  position: fixed;
-  z-index: 60;
-  inset: 16px 16px auto auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(420px, calc(100% - 32px));
-  padding: 7px 8px 7px 13px;
-  border-radius: 12px;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.toast[data-tone="error"] { border-color: var(--danger); color: var(--danger); }
-.toast[data-tone="ok"] { border-color: var(--success); }
-#toast-close, .dialog-close { font-size: 21px; line-height: 1; color: var(--muted); }
+.dialog-close { font-size: 21px; line-height: 1; color: var(--muted); }
 .floating-bulk {
   position: fixed;
   z-index: 50;

@@ -15,7 +15,6 @@
   let editBase = null, editConflict = false;
   let pendingAction = null;
   let menuRule = null, menuAnchor = null;
-  let toastTimer = null;
   let nextWriteAt = 0;
 
   function node(tag, text, className) {
@@ -31,20 +30,9 @@
     target.classList.toggle('is-error', error);
   }
 
-  function showToast(text, tone = 'info') {
-    const toast = el('toast');
-    el('toast-text').textContent = text;
-    toast.dataset.tone = tone;
-    toast.hidden = false;
-    clearTimeout(toastTimer);
-    if (tone !== 'error') {
-      toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
-    }
-  }
-
+  // 只在打开的弹窗内显示状态，不再弹出全局提示。
   function report(text, tone = 'info') {
     const isError = tone === 'error';
-    showToast(text, tone);
     if (editor.open) message('editor-message', text, isError);
     if (confirmDialog.open) message('confirm-message', text, isError);
   }
@@ -354,10 +342,9 @@
     el('scopes').replaceChildren(...labels);
   }
 
-  function refresh(silent = false) {
+  function refresh() {
     run(async () => {
       ready = false;
-      if (!silent) showToast('正在读取宿主配置…', 'info');
       bridge = globalThis.magpie;
       if (!bridge) throw new Error('未连接宿主桥接，请在 Magpie 窗口中打开此页面。');
       await bridge.ready;
@@ -371,7 +358,6 @@
       }
       await readLatest();
       if (editConflict) report('这条规则已被其他窗口更改或删除。草稿已保留，请复制需要的内容并重新打开规则。', 'error');
-      else if (!silent) showToast('已读取最新规则配置', 'ok');
     });
   }
 
@@ -527,8 +513,8 @@
   }
 
   // 事件绑定（全部通过 addEventListener，符合 Magpie CSP 无内联脚本要求）
-  el('refresh').addEventListener('click', () => refresh(false));
-  el('editor-refresh').addEventListener('click', () => refresh(false));
+  el('refresh').addEventListener('click', refresh);
+  el('editor-refresh').addEventListener('click', refresh);
   el('create').addEventListener('click', () => openEditor(null));
   el('search').addEventListener('input', () => { page = 1; selected.clear(); render(); });
 
@@ -597,10 +583,6 @@
   });
   window.addEventListener('resize', () => closeRowMenu());
   window.addEventListener('scroll', () => closeRowMenu(), true);
-  el('toast-close').addEventListener('click', () => {
-    clearTimeout(toastTimer);
-    el('toast').hidden = true;
-  });
 
   el('keep').addEventListener('click', () => confirmDialog.close());
   el('confirm-close').addEventListener('click', () => { if (!busy) confirmDialog.close(); });
@@ -618,5 +600,5 @@
   editor.addEventListener('close', () => { editBase = null; editConflict = false; });
   confirmDialog.addEventListener('close', () => { pendingAction = null; });
 
-  refresh(true);
+  refresh();
 })();
