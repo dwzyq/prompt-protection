@@ -67,15 +67,6 @@ body:has(#bulk:not([hidden])) .app { padding-bottom: 94px; }
   margin-bottom: 24px;
 }
 .page-intro { gap: 14px; min-width: 0; }
-.page-mark {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
-  color: var(--accent);
-}
-.page-mark svg { width: 32px; height: 32px; }
 h1 { font-size: clamp(21px, 3vw, 28px); font-weight: 700; line-height: 1.2; }
 .page-desc, .dialog-desc { margin-top: 6px; color: var(--muted); font-size: 13px; }
 .page-header-actions { gap: 8px; flex: none; }
